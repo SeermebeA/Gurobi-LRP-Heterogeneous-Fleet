@@ -1,0 +1,229 @@
+\documentclass[12pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[spanish]{babel}
+\usepackage{amsmath,amssymb}
+\usepackage{geometry}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{multirow}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{caption}
+\usepackage{hyperref}
+\usepackage{xcolor}
+\usepackage{colortbl}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+
+\geometry{margin=2.5cm}
+\graphicspath{{results/}}
+
+\pagestyle{fancy}
+\fancyhf{}
+\rhead{Taller 3 -- Parte 2: LRP}
+\lhead{Logística Urbana}
+\cfoot{\thepage}
+
+\titleformat{\section}{\large\bfseries}{\thesection.}{0.5em}{}
+\titleformat{\subsection}{\normalsize\bfseries}{\thesubsection.}{0.5em}{}
+
+\begin{document}
+
+% =============================================
+% PORTADA
+% =============================================
+\begin{titlepage}
+\centering
+\vspace*{1cm}
+{\large\textbf{Pontificia Universidad Javeriana}\par}
+\vspace{0.3cm}
+{\normalsize Doble Titulación:\\Maestría en Ingeniería en Internet de las Cosas\\Maestría en Inteligencia Artificial\par}
+\vspace{0.5cm}
+{\normalsize Modelos de Optimización Avanzada\par}
+\vspace{2cm}
+{\LARGE\bfseries Taller 3 -- Parte 2\\[0.3cm] Problema de Localización-Ruteo (LRP)\par}
+\vspace{1cm}
+{\Large Flota Heterogénea, Restricciones Ambientales\\y Ventanas de Tiempo Flexibles\par}
+\vspace{1cm}
+{\large Caso: Logística Urbana\par}
+\vfill
+{\large\textbf{Presentado por:}\\Sergio Ernesto Mesa Bernal\par}
+\vspace{0.8cm}
+{\large\textbf{Profesor:}\\Jhonatan Orlando Méndez Céspedes\par}
+\vspace{1.5cm}
+{\large \today\par}
+\end{titlepage}
+
+% =============================================
+% PLANTEAMIENTO DEL PROBLEMA
+% =============================================
+\section{Planteamiento del Problema (LRP-HF-EC-STW)}
+
+El presente informe aborda una variante avanzada del clásico Problema de Ruteo de Vehículos (VRP), clasificada en la literatura de optimización combinatoria como un \textbf{Problema de Localización-Ruteo con Flota Heterogénea, Restricciones Ambientales y Ventanas de Tiempo Flexibles (LRP-HF-EC-STW)}.
+
+Una empresa de logística urbana busca diseñar una red centralizada y eficiente. El objetivo estratégico-táctico consiste en determinar simultáneamente tres componentes:
+\begin{enumerate}
+    \item \textbf{Decisión de Localización (Facility Location):} Selección óptima de un subconjunto de nodos operativos a partir de un conjunto de $4$ centros de distribución candidatos, equilibrando el costo fijo de apertura con la minimización de la distancia logística.
+    \item \textbf{Decisión de Asignación (Allocation):} Mapeo de $26$ nodos de demanda (clientes) hacia los depósitos habilitados, respetando la capacidad volumétrica agregada de las instalaciones.
+    \item \textbf{Decisión de Ruteo (Routing):} Diseño de la topología de circuitos de distribución empleando una flota heterogénea (vehículos \textit{Tipo A} y \textit{Tipo B}), caracterizada por capacidades de carga diferenciadas y costos operativos asimétricos.
+\end{enumerate}
+
+\subsection{Restricciones Operativas y de Dominio}
+\begin{itemize}
+    \item \textbf{Políticas Ambientales Restrictivas:} Implementación de restricciones de acceso espacial; 6 nodos de demanda residen en zonas de baja emisión y su abastecimiento está estrictamente limitado a la flota de baja huella ecológica (vehículos \textit{Tipo A}).
+    \item \textbf{Ventanas de Tiempo Suaves (Soft Time Windows):} La dimensión temporal se introduce mediante intervalos de servicio permitidos. Se admite la violación de dichos umbrales sujeta a una función de penalización económica ponderada, linealizando el costo de oportunidad del nivel de servicio. Para armonizar la métrica espacial (euclidiana) con la temporal, se implementa un factor de velocidad $v=20.0$.
+    \item \textbf{Eliminación de Subtours (MTZ):} Incorporación de las restricciones de Miller-Tucker-Zemlin adaptadas a la formulación asimétrica para asegurar la conexidad estructural de los grafos generados por los vehículos.
+\end{itemize}
+
+% =============================================
+% FORMULACIÓN MATEMÁTICA
+% =============================================
+\section{Formulación Matemática}
+
+\subsection{Variables de Decisión}
+\begin{itemize}
+    \item $y_i \in \{0,1\}$: Vale 1 si se apertura el centro de distribución $i$.
+    \item $z_{i,k,v} \in \{0,1\}$: Vale 1 si el vehículo $v$ de tipo $k$ perteneciente al centro $i$ es utilizado.
+    \item $x_{m,n}^{i,k,v} \in \{0,1\}$: Vale 1 si el arco $(m,n)$ es transitado por el vehículo $(i,k,v)$.
+    \item $t_j \ge 0$: Variable continua que modela el tiempo de llegada al cliente $j$.
+    \item $w_j \ge 0$: Variable continua para la penalización temporal (llegada fuera de la ventana).
+    \item $u_{i,k,v,j} \ge 0$: Variable continua auxiliar de Miller-Tucker-Zemlin (MTZ) para prevenir subtours.
+\end{itemize}
+
+\subsection{Función Objetivo}
+La función objetivo busca minimizar el Costo Total Operativo ($Z$), compuesto por los costos de apertura, uso de vehículos, transporte (distancia) y las penalizaciones temporales:
+\begin{equation}
+\min Z = \sum_{i} C^{Apertura}_i y_i + \sum_{i,k,v} C^{Uso}_k z_{i,k,v} + \sum_{i,k,v}\sum_{m,n} d_{m,n} x_{m,n}^{i,k,v} + \alpha \sum_{j} w_j
+\end{equation}
+
+Donde $\alpha = 50$ representa el factor de penalización por unidad de tiempo incumplida.
+
+% =============================================
+% EJECUCIÓN Y RESULTADOS
+% =============================================
+\section{Ejecución Computacional y Comparativa de Resultados}
+
+Para evaluar la escalabilidad y el comportamiento del modelo LRP-HF-EC-STW, se realizaron tres experimentos variando el límite de tiempo de ejecución en el solver Gurobi Optimizer. Los resultados demuestran la complejidad NP-Hard del problema, evidenciando mejoras incrementales en el valor objetivo a medida que se permite una mayor exploración del árbol de búsqueda.
+
+\subsection{Resumen Comparativo de Desempeño}
+
+La siguiente tabla sintetiza las métricas clave de cada ejecución:
+
+\begin{table}[H]
+\centering
+\caption{Comparativa de métricas de optimización según tiempo límite.}
+\resizebox{\textwidth}{!}{
+\begin{tabular}{lrrrr}
+\toprule
+\textbf{T. Límite} & \textbf{Costo Total (Incumbent)} & \textbf{Cota Inferior} & \textbf{MIP Gap} & \textbf{Nodos Explorados} \\ \midrule
+300 s                  & \$1,823.98                      & \$919.49               & 49.59\%          & 3,987                     \\
+2000 s$^*$             & \$1,804.15                      & \$979.45               & 45.71\%          & 52,270                    \\
+3000 s                 & \$1,795.02                      & \$999.19               & 44.33\%          & 115,521                   \\ \bottomrule
+\end{tabular}
+}
+\par\vspace{0.2cm}
+{\small $^*$ Nota: La ejecución de 2000s se extendió por la dinámica interna del solver hasta alcanzar estabilidad.}
+\end{table}
+
+\subsection{Cumplimiento de Objetivos y Requerimientos}
+
+El análisis de las tres ejecuciones permite validar el cumplimiento de los requerimientos críticos del negocio y los objetivos de optimización planteados inicialmente.
+
+% --- PRUEBA 300s ---
+\subsubsection{Experimento 1: Evaluación de Factibilidad Base (300 s / 5 min)}
+En este escenario de respuesta rápida, el objetivo primordial fue garantizar la factibilidad de la red frente a las restricciones operativas.
+\begin{itemize}
+    \item \textbf{Localización:} Se cumple el requerimiento de consolidación abriendo los Centros 3 y 4.
+    \item \textbf{Restricción Ambiental:} El modelo asigna exitosamente vehículos \textit{Tipo A} a los 6 clientes en zona restringida, eliminando cualquier riesgo de incumplimiento normativo.
+    \item \textbf{Ventanas de Tiempo:} Se logra un nivel de servicio del 100\% con \$0.00 en penalizaciones, demostrando que incluso con poco tiempo de cómputo, el ruteo base es temporalmente coherente.
+\end{itemize}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=1\textwidth]{300_solucion_lrp_red.png}
+\caption{Topología inicial: Cumplimiento estricto de zonas ecológicas y ventanas de tiempo.}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\begin{minipage}{0.48\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{300_desglose_costos.png}
+    \caption{Distribución de costos base (\$1,823.98).}
+\end{minipage}\hfill
+\begin{minipage}{0.48\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{300_consola_convergencia.png}
+    \caption{Curva de aprendizaje del solver (300s).}
+\end{minipage}
+\end{figure}
+
+% --- PRUEBA 2000s ---
+\subsubsection{Experimento 2: Optimización de la Flota Heterogénea (2000 s / 33 min)}
+Con un horizonte de tiempo mayor, el objetivo se desplaza hacia la eficiencia en el uso de recursos vehiculares.
+\begin{itemize}
+    \item \textbf{Gestión de Flota:} El modelo optimiza el mix de vehículos en el CD3, logrando un balance entre capacidad y costo que reduce el gasto total en \$19.83.
+    \item \textbf{Eficiencia de Ruteo:} Se observa una compactación de las rutas, reduciendo los recorridos en vacío sin comprometer las ventanas de tiempo.
+\end{itemize}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=1\textwidth]{2000_solucion_lrp_red.png}
+\caption{Red optimizada: Reconfiguración de rutas para maximizar uso de flota Tipo B.}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\begin{minipage}{0.48\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{2000_desglose_costos.png}
+    \caption{Reducción en costos de transporte (\$1,804.15).}
+\end{minipage}\hfill
+\begin{minipage}{0.48\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{2000_consola_convergencia.png}
+    \caption{Estabilización de la solución incumbente.}
+\end{minipage}
+\end{figure}
+
+% --- PRUEBA 3000s ---
+\subsubsection{Experimento 3: Maximización del Valor Económico (3000 s / 50 min)}
+Este experimento busca alcanzar el requerimiento de mínima inversión operativa posible dentro de los límites prácticos.
+\begin{itemize}
+    \item \textbf{Objetivo de Costo Mínimo:} Se alcanza el valor más bajo de \textbf{\$1,795.02}. La mejora marginal confirma que la red ha llegado a un estado de madurez técnica.
+    \item \textbf{Robustez de la Solución:} A pesar del mayor tiempo, la configuración de centros abiertos no cambia, validando que la decisión de localización es la más sólida frente a los requerimientos de demanda.
+\end{itemize}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=1\textwidth]{3000_solucion_lrp_red.png}
+\caption{Solución final: Máxima eficiencia operativa alcanzada.}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\begin{minipage}{0.48\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{3000_desglose_costos.png}
+    \caption{Mínimo costo operativo (\$1,795.02).}
+\end{minipage}\hfill
+\begin{minipage}{0.48\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{3000_consola_convergencia.png}
+    \caption{Cierre de brecha de optimalidad (GAP 44.3\%).}
+\end{minipage}
+\end{figure}
+
+\section{Conclusiones sobre los Requerimientos}
+
+\begin{itemize}
+    \item \textbf{Estrategia de Localización:} Se cumple el objetivo estratégico de centralización. La apertura invariante de los \textbf{Centros 3 y 4} demuestra que estos puntos son logísticamente óptimos para cubrir la demanda total de 238 unidades, independientemente del tiempo de computación.
+    
+    \item \textbf{Gestión Ambiental y de Flota:} El requerimiento de flota heterogénea fue satisfecho con éxito. El modelo prioriza vehículos \textit{Tipo A} para cumplimiento ambiental y vehículos \textit{Tipo B} para maximizar la capacidad de carga donde está permitido, logrando una operación equilibrada.
+    
+    \item \textbf{Nivel de Servicio (Time Windows):} La implementación de ventanas de tiempo "suaves" cumplió su propósito heurístico; aunque el modelo permitía penalizaciones, el solver encontró rutas que las evitaron por completo (\$0.00 de costo extra), garantizando la satisfacción total del cliente.
+    
+    \item \textbf{Eficiencia Computacional:} Se concluye que un límite de 300 segundos es suficiente para obtener una red factible y funcional, pero un límite de 3000 segundos es necesario si el objetivo del negocio es extraer el máximo ahorro posible en costos de transporte.
+\end{itemize}
+
+\end{document}

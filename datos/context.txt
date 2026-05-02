@@ -1,0 +1,79 @@
+Una empresa de logística urbana está rediseñando su operación de distribución en una ciudad intermedia. Actualmente, la empresa enfrenta altos costos operativos y problemas de cumplimiento en las entregas, por lo que busca tomar decisiones estratégicas y tácticas de manera integrada.
+La empresa dispone de un conjunto de posibles centros de distribución (CDs) que pueden ser abiertos para atender la demanda de un conjunto de clientes distribuidos en la ciudad. Sin embargo, abrir un centro implica un costo fijo, por lo que no necesariamente todos deben ser utilizados.
+Una vez definidos los centros a operar, la empresa debe diseñar las rutas de distribución, utilizando una flota heterogénea de vehículos con diferentes capacidades y restricciones operativas.
+
+Características de la operación
+
+1. Centros de distribución
+- Cada centro tiene: 
+  - Un costo fijo de apertura 
+  - Una capacidad máxima de despacho (limitada) 
+- Solo se pueden despachar pedidos desde centros que hayan sido abiertos. 
+
+2. Clientes
+- Cada cliente: 
+  - Tiene una demanda conocida 
+  - Debe ser atendido exactamente una vez 
+  - Está ubicado en un punto específico de la red
+
+3. Flota de vehículos
+La empresa dispone de dos tipos de vehículos:
+- Tipo A
+  - Menor capacidad 
+  - Mayor flexibilidad operativa 
+- Tipo B
+  - Mayor capacidad 
+  - Menor flexibilidad operativa 
+Cada centro cuenta con un número limitado de vehículos de cada tipo.
+
+4. Restricción ambiental
+Algunos clientes están ubicados en zonas con restricciones ambientales o de acceso.
+- Estos clientes solo pueden ser atendidos por vehículos tipo A 
+- Los vehículos tipo B no tienen permitido ingresar a estas zonas 
+
+5. Consideraciones operativas importantes
+- Cada ruta:
+  - Debe iniciar y terminar en el mismo centro de distribución 
+- La carga total transportada por un vehículo no puede exceder su capacidad 
+- La suma de demanda atendida desde un centro no puede exceder su capacidad 
+
+6. Cumplimiento de servicio
+La empresa ha definido ventanas de tiempo deseadas para la atención de cada cliente.
+- Si un cliente es atendido fuera de su ventana: 
+  - Se incurre en una penalización 
+- La empresa busca minimizar estos incumplimientos 
+Nota: La forma de modelar este aspecto no está especificada y deberá ser definida por el analista.
+
+7. Objetivo
+La empresa desea diseñar su operación minimizando:
+- Costos de apertura de centros 
+- Costos de transporte (asociados a las rutas) 
+- Costos operativos de los vehículos 
+- Penalizaciones por incumplimiento en el servicio 
+
+8. Lo que se espera del modelo
+Se espera que el modelo de optimización:
+- Determine qué centros abrir 
+- Asigne clientes a centros 
+- Diseñe rutas factibles para los vehículos 
+- Respete las restricciones de capacidad y operación 
+- Incorpore adecuadamente las restricciones especiales (ambientales y de servicio)
+
+9. Datos
+- Centros de distribución: 1,2,3,4
+- Clientes: 5,6,…,30 (26 clientes)
+
+10. Clientes en zona restringida
+Solo pueden ser atendidos por vehículos tipo A:
+7,10,15,18,22,27
+
+11. Tablas de datos:
+Centros_de_distribucion.csv
+Tipos_de_vehiculos.csv
+Disponibilidad_de_vehiculos_por_centro.csv
+Demanda_de_clientes.csv
+Ventanas_de_tiempo.csv (NO modeladas explícitamente)
+Coordenadas.csv (para generar distancias euclidianas)
+
+12. Objetivo
+Se espera un modelo y su interpretación (variables, restricciones, función objetivo). Al igual que la respuesta con su interpretación (rutas a hacer, centros de distribución seleccionados, etc)
