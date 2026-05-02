@@ -100,32 +100,33 @@ A continuación se detalla la organización de los archivos que conforman la sol
    python src/main.py
    ```
 
-## 6. Formulación Matemática
+## 6. Formulación Matemática (LRP-HF-EC-STW)
+
+La arquitectura del modelo busca el equilibrio de Pareto entre la inversión estructural y la eficiencia operativa.
 
 ### Función Objetivo
-Minimizar: **Costos de apertura** + **Costos de vehículos** + **Costos de transporte** + **Penalizaciones por ventanas de tiempo**
+Se define la minimización del Costo Total Operativo ($Z$) mediante la siguiente expresión:
 
-### Variables de Decisión
-- `y_i` ∈ {0,1}: Apertura del centro i
-- `x_{m,n}^{i,k,v}` ∈ {0,1}: Arco (m→n) usado por vehículo (i,k,v)
-- `z_{i,k,v}` ∈ {0,1}: Uso del vehículo v tipo k del centro i
-- `t_j` ≥ 0: Tiempo de llegada al cliente j
-- `w_j` ≥ 0: Penalización por incumplimiento de ventana
+$$ \min Z = \sum_{i \in I} C^{Apertura}_i y_i + \sum_{i \in I, k \in K, v \in V} C^{Uso}_k z_{i,k,v} + \sum_{i \in I, k \in K, v \in V}\sum_{(m,n) \in A} d_{m,n} x_{m,n}^{i,k,v} + \alpha \sum_{j \in J} w_j $$
 
-### Restricciones Clave
-1. Cada cliente visitado exactamente una vez
-2. Conservación de flujo en todos los nodos
-3. Rutas inician y terminan en su centro de distribución
-4. Capacidad de vehículos y centros respetada
-5. Clientes en zona restringida solo atendidos por Tipo A
-6. Eliminación de subtours (MTZ)
-7. Ventanas de tiempo con penalización suave
+Donde los componentes representan:
+1.  **Costos Fijos de Infraestructura:** Basados en la selección de depósitos ($y_i$).
+2.  **Costos de Activación de Flota:** Dependientes del tipo de vehículo utilizado ($z_{i,k,v}$).
+3.  **Costos de Tránsito:** Proporcionales a la distancia euclidiana recorrida ($x_{m,n}$).
+4.  **Penalizaciones de Servicio:** Factor de penalización ($\alpha = 50$) aplicado a la violación de ventanas de tiempo ($w_j$).
+
+### Variables y Restricciones
+- `y_i`: Variable binaria de localización de instalaciones.
+- `x_{m,n}^{i,k,v}`: Flujo binario en el arco $(m,n)$ para un vehículo específico.
+- `z_{i,k,v}`: Activación binaria de la flota heterogénea.
+- **MTZ Constraints:** Eliminación de subtours mediante variables de carga continua.
+- **Acceso Restringido:** Restricción matricial que limita el flujo hacia nodos críticos a vehículos Tipo A.
 
 ## 7. Tecnologías
-- **Gurobi Optimizer** (v13.0.1) — Solver MIP
-- **Python 3.10+** — Lenguaje de implementación
-- **Pandas / NumPy** — Procesamiento de datos
-- **Matplotlib** — Visualización
+- **Gurobi Optimizer** (v13.0.1) — Solver MILP de alto rendimiento.
+- **Python 3.10+** — Entorno de desarrollo y orquestación.
+- **Pandas / NumPy** — Estructuras de datos y cálculo matricial.
+- **Matplotlib** — Motor de renderizado geográfico y analítico.
 
 ---
 
@@ -140,12 +141,41 @@ Para evaluar la escalabilidad del modelo y la dinámica de convergencia del algo
 | **2000 s (33 min)** | $1,804.15 | $979.45 | 45.71% | 52,270 |
 | **3000 s (50 min)** | $1,795.02 | $999.19 | 44.33% | 115,521 |
 
-### Hallazgos Estratégicos
-1.  **Estabilidad de la Localización:** En todos los escenarios, la apertura de los **Centros 3 y 4** se mantuvo como la decisión óptima. Esta robustez estructural indica que la configuración de la red central es independiente del refinamiento local de las rutas.
-2.  **Optimización de Flota Heterogénea:** El incremento en el tiempo de búsqueda permitió una reducción del 1.6% en el costo total, logrando una mejor orquestación de la flota Tipo B para capturar economías de escala.
-3.  **Excelencia Operativa:** Se logró un cumplimiento del 100% en las ventanas de tiempo y restricciones ambientales (\$0.00 de penalización), validando la alta calidad de las soluciones heurísticas encontradas por Gurobi en etapas tempranas.
+---
 
-## 9. Herramientas de Visualización y Convergencia
+## 9. Evidencias Gráficas y Análisis de Resultados
+
+A continuación se presenta el desglose visual y el análisis técnico de los resultados obtenidos en las tres fases experimentales.
+
+### 9.1 Evolución de la Topología de Red
+La red logística muestra una alta estabilidad estructural. Independientemente del tiempo de cómputo, el modelo consolida la operación en los **Centros 3 y 4**, demostrando que la ubicación geográfica de estos depósitos es óptima para la distribución espacial de la demanda.
+
+| Experimento: 300 s | Experimento: 3000 s |
+| :---: | :---: |
+| ![Red 300s](results/300_solucion_lrp_red.png) | ![Red 3000s](results/3000_solucion_lrp_red.png) |
+| *Configuración inicial factible.* | *Configuración final optimizada (\$1,795.02).* |
+
+**Análisis Técnico:** Se observa que en la solución de 3000s, los Hamiltonianos (rutas) del Centro 4 son más compactos, reduciendo solapamientos y minimizando la distancia euclidiana total. La restricción ambiental se cumple estrictamente: todos los clientes en zonas ecológicas son atendidos por arcos vinculados a vehículos **Tipo A**.
+
+### 9.2 Estructura y Desglose de Costos Operativos
+El análisis financiero revela que el costo de transporte (distancia) y el uso de la flota son los componentes más significativos del valor objetivo.
+
+| Desglose 300 s | Desglose 3000 s |
+| :---: | :---: |
+| ![Costos 300s](results/300_desglose_costos.png) | ![Costos 3000s](results/3000_desglose_costos.png) |
+
+**Análisis de Sensibilidad:** Entre 300s y 3000s, se logra una reducción en el rubro de transporte mediante una mejor asignación de clientes a vehículos de mayor capacidad (Tipo B) en zonas no restringidas, optimizando el factor de utilización de la flota.
+
+### 9.3 Dinámica de Convergencia (MIP Gap)
+Las curvas de convergencia en escala logarítmica permiten visualizar el comportamiento del algoritmo *Branch-and-Cut*.
+
+| Convergencia 300 s | Convergencia 3000 s |
+| :---: | :---: |
+| ![Gap 300s](results/300_consola_convergencia.png) | ![Gap 3000s](results/3000_consola_convergencia.png) |
+
+**Interpretación de la Brecha:** El solver encuentra soluciones incumbentes de alta calidad en etapas muy tempranas (primeros 60 segundos). Sin embargo, el esfuerzo computacional posterior se concentra en elevar la cota inferior (*Best Bound*) para certificar la optimalidad, un proceso que presenta rendimientos decrecientes debido a la naturaleza NP-Hard del problema.
+
+## 10. Herramientas de Visualización y Convergencia
 
 Se ha incluido un script especializado para el análisis de la brecha de optimalidad en escala logarítmica:
 
@@ -156,9 +186,17 @@ python src/plot_convergence.py
 
 Los reportes visuales consolidados (redes, costos y curvas) se encuentran disponibles en la carpeta `results/` bajo los prefijos de tiempo correspondientes.
 
-## 10. Conclusión Académica Final
+## 11. Conclusiones sobre los Requerimientos (Síntesis del Informe Técnico)
 
-La formulación matemática del modelo LRP-HF-EC-STW captura con rigor el *trade-off* clásico de la logística integral: el balance de Pareto entre los costos intensivos en capital y los variables operativos. El análisis multitemporal concluye que mientras la configuración estratégica de la red se define con celeridad, la optimización táctica y el cierre del *MIP Gap* requieren un esfuerzo computacional exponencial. La solución final de **$1,795.02** proyecta un estado de alta eficiencia operativa, rigurosamente factible y alineado con los estándares de excelencia requeridos para la logística urbana moderna.
+Basado en el análisis profundo contenido en el documento **Taller3_Localizacion_Parte2.tex**, se extraen las siguientes conclusiones fundamentales sobre el desempeño del sistema:
+
+*   **Estrategia de Localización Invariante:** Se cumple el objetivo estratégico de centralización. La apertura sistemática de los **Centros 3 y 4** demuestra que estos puntos son logísticamente óptimos para cubrir la demanda total (238 unidades). Esta robustez estructural indica que la configuración de la red central es independiente del refinamiento local de las rutas.
+    
+*   **Gestión Ambiental y de Flota Heterogénea:** El requerimiento ambiental fue satisfecho con éxito. El modelo prioriza vehículos **Tipo A** para cumplimiento en zonas restringidas y vehículos **Tipo B** para maximizar la capacidad de carga en zonas abiertas, logrando una operación equilibrada que minimiza el costo total mediante Hamiltonianos eficientes.
+    
+*   **Excelencia en el Nivel de Servicio (Time Windows):** La implementación de ventanas de tiempo "suaves" cumplió su propósito heurístico. Aunque el modelo permitía penalizaciones, el solver encontró rutas que las evitaron por completo (**$0.00 de costo extra**), garantizando la satisfacción total del cliente y validando la configuración de la red frente a la dimensión temporal.
+    
+*   **Eficiencia Computacional y Valor Económico:** El análisis demuestra rendimientos decrecientes en el tiempo de cómputo. Mientras que 300 segundos son suficientes para obtener una red factible y funcional, un límite de 3000 segundos es imperativo para extraer el máximo ahorro operativo (\$1,795.02), logrando un enrutamiento más compacto y eficiente.
 
 ---
 **Presentado por:** Sergio Ernesto Mesa Bernal  
